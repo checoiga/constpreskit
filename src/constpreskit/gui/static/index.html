@@ -159,10 +159,15 @@ const MODULES = {
         { k: "fixtures", l: "Fixtures at its end", t: "text", d: "water_closet, lavatory, shower", opt: true, h: "E.g. 2 lavatory, shower, water_closet (or water_closet_valve, urinal_valve, kitchen_sink, dishwasher, clothes_washer, laundry_sink, bathtub, hose_bibb, service_sink)" },
       ]},
       { title: "Booster", fields: [
+        { k: "booster.supply", l: "Electrical supply", t: "select", o: [["1x127", "1 × 127 V"], ["1x230", "1 × 230 V"], ["3x230", "3 × 230 V"], ["3x460", "3 × 460 V"]], d: "1x230" },
+        { k: "booster.family", l: "Pumps to try", t: "select", o: [["all", "all Altamira (TX, LOTUS, PRISMA)"], ["tx", "TX vertical multistage"], ["lotus", "LOTUS stainless"], ["prisma", "PRISMA"]], d: "all" },
+        { k: "booster.duty_pumps", l: "Duty pumps", t: "select", o: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["auto", "automatic (least installed power)"]], d: "1" },
+        { k: "booster.standby", l: "Standby pump (alternating)", t: "bool", d: false },
         { k: "booster.suction_head_m", l: "Cistern level above the pump inlet", t: "num", u: "m", d: 0.5, h: "Negative if the pump lifts the water" },
-        { k: "booster.duty_pumps", l: "Duty pumps", t: "int", d: 1 },
-        { k: "booster.standby", l: "Standby pump", t: "bool", d: false },
+        { k: "booster.altitude_m", l: "Altitude", t: "num", u: "m", d: 0, h: "For the suction (NPSH) check" },
         { k: "booster.max_speed_at_peak", l: "Highest speed at peak", t: "pct", d: 0.95 },
+        { k: "booster.restart_differential_bar", l: "Restart below the set point", t: "num", u: "bar", d: 0.7 },
+        { k: "booster.max_starts_per_hour", l: "Starts per hour allowed", t: "num", d: 20 },
       ]},
       { title: "Water analysis (for filtration and softening)", toggle: true, on: true, fields: [
         { k: "water.pH", l: "pH", t: "num", d: 7.6 },
