@@ -22,6 +22,7 @@ constpreskit report examples/two_storey_house.toml
 constpreskit report examples/office_flush_valves.toml
 constpreskit demand "3 water_closet, 4 lavatory, 3 shower, kitchen_sink, clothes_washer"
 constpreskit demand "16 water_closet_valve, 8 urinal_valve, 16 lavatory" --occupancy public
+constpreskit hotel examples/hotel/hotel_300_rooms.toml --hourly
 ```
 
 ## How it works
@@ -107,7 +108,43 @@ From the water analysis (ions in mg/L, pH, temperature, silica, turbidity):
 
 This is protection of the installation, not drinking-water treatment.
 
+## Hotel model (v0.3.0): input for the dynamic simulation
+
+`constpreskit hotel` reads a hotel described floor by floor: room types and
+their fixtures, guests per room, common areas (kitchen, laundry, public
+restrooms, pool, garden) and pressure zones. It reports, per zone, the fixture
+units, Hunter's probable peak and the pressure the booster needs for the zone's
+top floor (with a PRV warning when the lowest floor would get too much). From
+the usage profiles in `constpreskit.hotel.profiles` (flow, duration and uses
+per day of every fixture, hourly shapes with morning and evening peaks) it
+gives the expected daily volume and the mean flow of every hour for each
+occupancy scenario.
+
+These are averages. In the example hotel (300 rooms, invented) the busiest
+hour averages about 170 L/min while Hunter gives several times that per zone,
+and the whole building is beyond Hunter's table. Explaining that gap with a
+real simulation is the next stage.
+
 ## Roadmap
+
+**Next: dynamic simulation of a large hotel, second by second.**
+
+1. **Stochastic demand**: every fixture opens and closes at random from its
+   usage profile (Monte Carlo over guests, hours and occupancy); the simulated
+   peak per zone is compared with Hunter's curve at 20, 100 and 300+ rooms.
+2. **Hydraulic network**: flows and pressures in the whole pipe network of the
+   hotel at every time step, loops included (iterative network solver).
+3. **Control**: drive PID holding the set point, multi-pump staging and
+   alternation, low-flow stop, precharged tank (Boyle) absorbing starts and
+   stops; one booster per pressure zone or PRVs.
+4. **Results**: starts per hour per pump, run hours and wear balance, pressure
+   swings at the critical fixture, energy per day and per year, whether the
+   30 % tank prevents short cycling.
+5. **Checks**: fixed demand reproduces the static design; tank cycles against
+   the Boyle closed form; simulated peaks against Hunter; a year simulated in a
+   bounded run time.
+
+Other ideas:
 
 - Read the fixtures and pipe runs from the drawings: count fixture blocks per room in a DXF of the architectural plan, and take segment lengths and heights from the hydraulic plan's polylines.
 - Hot-water branch and recirculation loop, with the heater's own pressure loss.
