@@ -1,0 +1,67 @@
+# Invented 12-storey hotel with 300 rooms. No real building, no client.
+name = "Example 12-storey hotel"
+floors = 12                    # floor 0 = ground floor
+floor_height_m = 3.2
+fixture_height_m = 2.1         # shower head above the floor
+pump_level_m = -3.0            # pump room in the basement, below floor 0
+friction_allowance_bar = 0.7
+
+[[room_type]]
+name = "standard"
+fixtures = "water_closet, lavatory, shower"
+guests = 2
+
+[[room_type]]
+name = "suite"
+fixtures = "water_closet, 2 lavatory, shower, bathtub"
+guests = 3
+
+[[floor_group]]
+floors = [1, 9]
+rooms = { standard = 28, suite = 2 }
+
+[[floor_group]]
+floors = [10, 11]
+rooms = { standard = 10, suite = 5 }
+
+[[area]]
+name = "main kitchen"
+kind = "kitchen"
+floor = 0
+fixtures = "6 kitchen_sink, 2 dishwasher"
+
+[[area]]
+name = "laundry"
+kind = "laundry"
+floor = 0
+fixtures = "6 clothes_washer, 2 laundry_sink"
+
+[[area]]
+name = "lobby restrooms"
+kind = "public_restrooms"
+floor = 0
+fixtures = "8 water_closet_valve, 4 urinal_valve, 8 lavatory"
+
+[[area]]
+name = "pool deck"
+kind = "pool"
+floor = 0
+fixtures = "6 shower, 2 hose_bibb"
+
+[[area]]
+name = "gardens"
+kind = "garden"
+floor = 0
+fixtures = "8 hose_bibb"
+
+[[zone]]
+name = "low"
+floors = [0, 5]
+
+[[zone]]
+name = "high"
+floors = [6, 11]
+
+[occupancy]
+full = 1.0
+low_season = 0.4
