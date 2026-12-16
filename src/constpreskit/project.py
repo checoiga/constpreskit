@@ -99,6 +99,8 @@ def from_dict(cfg: dict) -> Project:
         b["duty_pumps"] = int(b["duty_pumps"])
     curves = [(p.get("name", "pump"), [tuple(x) for x in p["points_lpm_m"]], float(p.get("efficiency", 0.55)))
               for p in b.pop("pumps", [])]
+    if "sector" not in b:
+        b["sector"] = "residential" if cfg.get("occupancy", "private") == "private" else "commercial"
     bi = booster.BoosterInput(curves=curves, **b)
     water = WaterAnalysis.from_dict(cfg["water"]) if cfg.get("water") else None
     treat = protection.Settings(**cfg.get("treatment", {}))
@@ -169,7 +171,8 @@ def render(res: Result) -> str:
         "",
         "## Booster",
         f"- {booster.pump_count_label(p.booster_input, b.duty_pumps)}: each pump {b.per_pump_lpm:.0f} L/min at "
-        f"{b.head_m:.1f} m (suction head {p.booster_input.suction_head_m:+g} m), supply {p.booster_input.supply}; "
+        f"{b.head_m:.1f} m (suction head {p.booster_input.suction_head_m:+g} m), supply {p.booster_input.supply}, "
+        f"{p.booster_input.sector} ({', '.join(f.upper() for f in p.booster_input.families)} pumps); "
         f"hydraulic power {b.hydraulic_kw:.2f} kW per pump",
     ]
     if b.chosen:
