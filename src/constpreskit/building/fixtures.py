@@ -1,16 +1,17 @@
 """Plumbing fixtures: load in water supply fixture units, Hunter's peak flow and
 the minimum pressure each fixture needs while it runs.
 
-Fixture units (wsfu, total load cold + hot) follow the International Plumbing
-Code, Appendix E, Table E103.3(2): "private" for dwellings and private
-bathrooms, "public" for offices, schools, hotels' common areas and the like.
-Peak flow from the load follows Table E103.3(3) (Hunter's curves), with one
-curve for systems with mostly flush tanks and another for flush valves
-(flushometers), which draw a large flow for a few seconds.
+Fixture units (wsfu, total load cold + hot) are typical values of Hunter's
+method: "private" for dwellings and private bathrooms, "public" for offices,
+schools, hotels' common areas and the like. Peak flow from the load follows
+Hunter's probability curves (R. B. Hunter, "Methods of Estimating Loads in
+Plumbing Systems", National Bureau of Standards, 1940), with one curve for
+systems with mostly flush tanks and another for flush valves (flushometers),
+which draw a large flow for a few seconds.
 
-Minimum flow pressures follow IPC Table 604.3. Local codes may use other
-tables (e.g. "unidades mueble" in Mexican municipal regulations): every value
-can be overridden in the input file.
+Minimum flow pressures are typical values for each fixture type. Local codes
+may use other tables (e.g. "unidades mueble" in Mexican municipal
+regulations): every value can be overridden in the input file.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ ALIASES = {
     "sillcock": "hose_bibb",
 }
 
-# Table E103.3(3): (wsfu, gpm) for systems predominantly with flush tanks…
+# Hunter's curve, (wsfu, gpm), for systems predominantly with flush tanks…
 HUNTER_TANK_GPM = [
     (1, 3.0), (2, 5.0), (3, 6.5), (4, 8.0), (5, 9.4), (6, 10.7), (7, 11.8), (8, 12.8), (9, 13.7), (10, 14.6),
     (11, 15.4), (12, 16.0), (13, 16.5), (14, 17.0), (15, 17.5), (16, 18.0), (17, 18.4), (18, 18.8), (19, 19.2),
@@ -71,7 +72,7 @@ HUNTER_VALVE_GPM = [
 
 def _interp(table: list[tuple[float, float]], x: float) -> float:
     if x > table[-1][0]:
-        raise ValueError(f"Above {table[-1][0]:g} wsfu: use the code's full table or a diversity study")
+        raise ValueError(f"Above {table[-1][0]:g} wsfu: use a diversity study or a demand simulation")
     if x <= table[0][0]:
         return table[0][1] * x / table[0][0] if table is HUNTER_TANK_GPM else table[0][1]
     for (x0, y0), (x1, y1) in zip(table, table[1:]):

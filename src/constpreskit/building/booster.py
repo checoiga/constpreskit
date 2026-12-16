@@ -44,7 +44,7 @@ from constpreskit.units import G, LPM_PER_GPM, WATER_DENSITY
 
 BAR_PER_M = WATER_DENSITY * G / 1e5
 ONE_FIXTURE_LPM = 1.5 * LPM_PER_GPM  # a lavatory tap
-MAX_STATIC_BAR = 5.5  # 80 psi: above this a pressure-reducing valve is required (IPC 604.8)
+MAX_STATIC_BAR = 5.5  # 80 psi: above this a pressure-reducing valve is usual practice
 NPSH_MARGIN_M = 0.5
 # Which pumps go where: LOTUS, PRISMA and submersibles for homes and commercial
 # buildings; TX vertical multistage for industry; submersibles (KOR in the
