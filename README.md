@@ -61,6 +61,8 @@ The pressure needed at the pumps to serve a fixture group is its minimum flow pr
 
 ### Booster: pumps, drives and pressure tank
 
+Which pumps by sector: **residential and commercial** use LOTUS, PRISMA and KOR submersibles (in the cistern, with their TRUST motor); **industrial** uses TX vertical multistage and KOR submersibles. `sector` defaults to residential for private occupancy and commercial for public.
+
 Pump head = set point − suction head. With n duty pumps (and an optional standby; the drives alternate them) each one carries 1/n of the peak; `duty_pumps = "auto"` tries 1 to 4 and keeps the least installed power. Every catalog pump and every motor version the supply can feed is checked:
 
 - **speed at the peak** by the affinity laws, n²·H₁(Q/n) = H, at most 95 % by default and inside the curve drawn on the datasheet; also the speed for one tap;
@@ -70,7 +72,7 @@ Pump head = set point − suction head. With n duty pumps (and an optional stand
 
 The smallest motors win, then the least shaft power at the peak.
 
-**Pressure tank.** With a drive the pump sleeps when nobody draws water; a leak or one tap then empties the tank down to the restart pressure and the pump runs again to refill it at about its sleep flow Qr. The starts per hour peak when the demand is Qr/2, at 60·Qr/(4·ΔV), so the tank must give a drawdown ΔV ≥ 15·Qr/N for at most N starts an hour (and at least the 20 %-of-flow rule of drive manuals). Boyle's law with absolute pressures gives how much water each litre of tank holds between the set point and the restart pressure, with the precharge 0.2 bar below the restart pressure; that fraction must stay under the tank's maximum acceptance factor. The report names the ALTAPRO tank (or how many) and the worst-case starts per hour.
+**Pressure tank.** A constant-pressure system starts and stops the pump every time water is drawn; the tank cushions those starts and stops. Its volume in litres is **30 % of the pump's maximum flow in L/min at the set pressure** (the flow one pump gives at full speed against the set-point head; `tank_factor` changes the 30 %). Boyle's law with absolute pressures gives how much water the tank delivers between the set point and the restart pressure (0.5 bar below by default), with the precharge 0.2 bar below the restart pressure; that fraction must stay under the tank's maximum acceptance factor. The report names the ALTAPRO tank (or how many) and its precharge.
 
 Cistern: people × litres per person × days.
 
@@ -82,6 +84,7 @@ All from Altamira's public datasheets (the PDFs are not in this repository):
 |---|---|
 | TX vertical multistage | 167 models, T0.6X to T41X; head curve of every model, efficiency and NPSH-required curves of each series **digitized from the datasheet charts** (vector drawings, axes calibrated from the printed ticks; checked against the tables, median difference about 2 m); motor currents at 3 × 220 V and 3 × 440 V |
 | LOTUS (stainless) and PRISMA horizontal multistage | 21 models with their motor versions (1 × 115/127 V, 1 × 220/230 V, 3 × 220/440 V) and currents; head curves digitized from the charts, within about 2 m of the tables |
+| KOR submersibles + TRUST motors | same data as wellpump: head and efficiency curves digitized from the charts; three-phase TRUST motor sized at its service-factor current |
 | Drives for constant pressure | B-DRIVE A and W (1 or 2 pumps, master-follower), B-DRIVE 440 V (1 or 2), WATER DRIVE (up to 8 pumps, regulates up to 81 m), F-DRIVE (single- and three-phase, 230 / 460 V, up to 8 in COMBO). Solar drives are not used here |
 | ALTAPRO precharged tanks | LV 2.8–38 L (150 psi) and XLB / XLT 20–119 gal (125 psi): volume, maximum acceptance factor, pressure rating |
 
