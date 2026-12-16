@@ -29,7 +29,7 @@ constpreskit hotel examples/hotel/hotel_300_rooms.toml --hourly
 
 ### Demand: Hunter's method
 
-Each fixture weighs some water supply fixture units (wsfu), private or public occupancy (IPC Appendix E, Table E103.3(2)). The load of a branch converts to its probable peak flow through Hunter's curves (Table E103.3(3)): one curve for systems with flush tanks, another, steeper at low loads, as soon as a flush valve is downstream. Because fixtures rarely run together, a branch carries less than the sum of its sub-branches' peaks.
+Each fixture weighs some water supply fixture units (wsfu), private or public occupancy (typical values of Hunter's method). The load of a branch converts to its probable peak flow through Hunter's probability curves (R. B. Hunter, National Bureau of Standards, 1940): one curve for systems with flush tanks, another, steeper at low loads, as soon as a flush valve is downstream. Because fixtures rarely run together, a branch carries less than the sum of its sub-branches' peaks.
 
 Fixtures: `water_closet`, `water_closet_valve`, `urinal_valve`, `lavatory`, `shower`, `bathtub`, `kitchen_sink`, `dishwasher`, `clothes_washer`, `laundry_sink`, `service_sink`, `hose_bibb`. Write them as `"2 lavatory, shower, water_closet"` or as a table.
 
@@ -58,7 +58,7 @@ For each segment: downstream load → peak flow → the smallest nominal size th
 
 ### Set point and critical fixture
 
-The pressure needed at the pumps to serve a fixture group is its minimum flow pressure (IPC Table 604.3: 20 psi for showers and tank water closets, 25 psi for flush valves, 8 psi for taps) plus the climb and the friction along its path. The largest sets the booster's set point, plus the pressure lost in any treatment downstream of the pumps. The report gives, for every segment, the pressure needed and the pressure it gets at the peak, and warns when the static pressure on the lowest fixtures goes above 5.5 bar (80 psi): pressure-reducing valves.
+The pressure needed at the pumps to serve a fixture group is its minimum flow pressure (typical values: 20 psi for showers and tank water closets, 25 psi for flush valves, 8 psi for taps; all configurable) plus the climb and the friction along its path. The largest sets the booster's set point, plus the pressure lost in any treatment downstream of the pumps. The report gives, for every segment, the pressure needed and the pressure it gets at the peak, and warns when the static pressure on the lowest fixtures goes above 5.5 bar (80 psi): pressure-reducing valves.
 
 ### Booster: pumps, drives and pressure tank
 
