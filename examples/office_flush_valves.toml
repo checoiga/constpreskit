@@ -16,8 +16,7 @@ suction_head_m = 1.0
 duty_pumps = 2
 standby = true
 supply = "3x230"              # three-phase service
-restart_differential_bar = 0.7
-max_starts_per_hour = 20
+restart_differential_bar = 0.5
 
 [[segments]]
 name = "main"
