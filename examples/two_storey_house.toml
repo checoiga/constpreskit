@@ -1,0 +1,98 @@
+# Hypothetical two-storey house fed from a ground-level cistern. All data made up.
+name = "Hypothetical two-storey house"
+occupancy = "private"
+
+[use]
+people = 5
+litres_per_person_day = 200
+storage_days = 1.5
+
+[booster]
+suction_head_m = 0.5        # cistern water level above the pump inlet
+duty_pumps = 1
+
+# The network as a tree: each segment starts where its parent ends.
+# rise_m: how much the segment climbs; fixtures: what it feeds at its end.
+[[segments]]
+name = "main"
+length_m = 12
+material = "pvc"
+
+[[segments]]
+name = "ground floor"
+parent = "main"
+length_m = 6
+
+[[segments]]
+name = "kitchen"
+parent = "ground floor"
+length_m = 5
+fixtures = "kitchen_sink, dishwasher"
+
+[[segments]]
+name = "laundry"
+parent = "ground floor"
+length_m = 8
+fixtures = "clothes_washer, laundry_sink"
+
+[[segments]]
+name = "half bath"
+parent = "ground floor"
+length_m = 4
+fixtures = "water_closet, lavatory"
+
+[[segments]]
+name = "garden"
+parent = "main"
+length_m = 15
+fixtures = "hose_bibb"
+
+[[segments]]
+name = "riser"
+parent = "main"
+length_m = 4
+rise_m = 3.2
+
+[[segments]]
+name = "master bath"
+parent = "riser"
+length_m = 9
+rise_m = 1.8               # shower head 1.8 m above the floor
+fixtures = "water_closet, 2 lavatory, shower"
+
+[[segments]]
+name = "bath 2"
+parent = "riser"
+length_m = 6
+rise_m = 1.8
+fixtures = "water_closet, lavatory, shower"
+
+[[segments]]
+name = "bath 3"
+parent = "riser"
+length_m = 11
+rise_m = 1.8
+fixtures = "water_closet, lavatory, shower, bathtub"
+
+# Made-up analysis of a hard groundwater (mg/L of each ion)
+[water]
+name = "hypothetical hard well water"
+pH = 7.6
+temperature_c = 22
+SiO2 = 28
+
+[water.ions]
+Ca = 112
+Mg = 31
+Na = 42
+K = 3
+HCO3 = 380
+SO4 = 98
+Cl = 64
+NO3 = 8
+Fe = 0.45
+
+[treatment]
+location = "booster"
+heater_temp_c = 60
+target_hardness = 50

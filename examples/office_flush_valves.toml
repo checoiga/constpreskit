@@ -1,0 +1,96 @@
+# Hypothetical four-storey office building with flush valves, treatment on the
+# cistern fill line. All data made up.
+name = "Hypothetical four-storey office building"
+occupancy = "public"
+
+[use]
+people = 160
+litres_per_person_day = 50
+storage_days = 1
+
+[network]
+max_velocity_m_s = 2.0
+
+[booster]
+suction_head_m = 1.0
+duty_pumps = 2
+standby = true
+
+[[segments]]
+name = "main"
+length_m = 10
+material = "copper"
+
+[[segments]]
+name = "riser 1-2"
+parent = "main"
+length_m = 4
+rise_m = 4.0
+material = "copper"
+
+[[segments]]
+name = "riser 2-3"
+parent = "riser 1-2"
+length_m = 3.5
+rise_m = 3.5
+material = "copper"
+
+[[segments]]
+name = "riser 3-4"
+parent = "riser 2-3"
+length_m = 3.5
+rise_m = 3.5
+material = "copper"
+
+[[segments]]
+name = "floor 1 toilets"
+parent = "main"
+length_m = 18
+rise_m = 1.0
+material = "copper"
+fixtures = "4 water_closet_valve, 2 urinal_valve, 4 lavatory, service_sink"
+
+[[segments]]
+name = "floor 2 toilets"
+parent = "riser 1-2"
+length_m = 18
+rise_m = 1.0
+material = "copper"
+fixtures = "4 water_closet_valve, 2 urinal_valve, 4 lavatory"
+
+[[segments]]
+name = "floor 3 toilets"
+parent = "riser 2-3"
+length_m = 18
+rise_m = 1.0
+material = "copper"
+fixtures = "4 water_closet_valve, 2 urinal_valve, 4 lavatory"
+
+[[segments]]
+name = "floor 4 toilets"
+parent = "riser 3-4"
+length_m = 18
+rise_m = 1.0
+material = "copper"
+fixtures = "4 water_closet_valve, 2 urinal_valve, 4 lavatory, kitchen_sink"
+
+[water]
+name = "hypothetical municipal water"
+pH = 7.9
+temperature_c = 24
+SiO2 = 18
+
+[water.ions]
+Ca = 64
+Mg = 18
+Na = 30
+K = 2
+HCO3 = 230
+SO4 = 55
+Cl = 40
+
+[treatment]
+location = "fill"
+fill_hours = 10
+turbidity_ntu = 8
+hot_fraction = 0.05
