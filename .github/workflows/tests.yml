@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - run: constpreskit report examples/two_storey_house.toml
+      - run: constpreskit report examples/office_flush_valves.toml
+      - run: constpreskit demand "16 water_closet_valve, 8 urinal_valve, 16 lavatory" --occupancy public
