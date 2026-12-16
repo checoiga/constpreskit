@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>constpreskit</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d2433; --muted: #5d6677; --line: #d9dde5;
+    --accent: #1f5fbf; --accent-soft: #e8f0fc; --ok: #1d7a43; --ok-soft: #e6f4ec;
+    --warn: #8a5a00; --warn-soft: #fff4dc; --bad: #b3261e; --bad-soft: #fdecea;
+    --radius: 8px; --gap: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; }
+  header span { color: var(--muted); }
+  nav { display: flex; gap: 4px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { border: 0; background: none; padding: 12px 14px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  nav button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  nav button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { display: grid; grid-template-columns: minmax(340px, 460px) 1fr; gap: var(--gap); padding: var(--gap) 24px 48px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } #form-panel { position: static; max-height: none; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  #form-panel { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  .module-head h2 { margin: 0 0 2px; font-size: 18px; }
+  .module-head p { margin: 0 0 12px; color: var(--muted); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  button.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; color: var(--ink); }
+  button.btn:hover { border-color: var(--accent); }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; padding: 10px 12px 4px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  legend label { font-weight: 600; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  fieldset.off > .field, fieldset.off > .list { display: none; }
+  .field { display: grid; grid-template-columns: 1fr 150px; gap: 2px 10px; align-items: center; margin-bottom: 8px; }
+  .field > label { font-size: 14px; }
+  .field .help { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: -2px; }
+  .field .err { grid-column: 1 / -1; font-size: 12.5px; color: var(--bad); }
+  .field.wide { grid-template-columns: 1fr; }
+  .input { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 6px; background: #fff; overflow: hidden; }
+  .input:focus-within { border-color: var(--accent); }
+  .input input, .input select { border: 0; padding: 6px 8px; font: inherit; width: 100%; min-width: 0; background: transparent; }
+  .input .unit { padding: 6px 8px; color: var(--muted); background: #f1f3f6; font-size: 13px; white-space: nowrap; display: flex; align-items: center; }
+  .field.invalid .input { border-color: var(--bad); background: var(--bad-soft); }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; min-height: 90px; resize: vertical; }
+  .field.invalid textarea { border-color: var(--bad); }
+  .check { display: flex; align-items: center; gap: 8px; }
+  .list-item { border: 1px dashed var(--line); border-radius: 6px; padding: 8px 10px 2px; margin-bottom: 10px; }
+  .list-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-height: 20px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .status.busy .dot { background: var(--accent); }
+  .status.error .dot { background: var(--bad); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: #fff; }
+  .card .label { font-size: 12.5px; color: var(--muted); }
+  .card .value { font-size: 19px; font-weight: 650; margin-top: 2px; overflow-wrap: anywhere; }
+  .card.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .card.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .card.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .alert { border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
+  .alert.warn { background: var(--warn-soft); border: 1px solid #e9c46a; }
+  .alert.bad { background: var(--bad-soft); border: 1px solid #f0a8a2; }
+  .alert ul { margin: 4px 0 0; padding-left: 20px; }
+  .alert h3 { margin: 0; font-size: 14px; }
+  .diagram svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; }
+  .report h2 { font-size: 17px; margin: 18px 0 6px; }
+  .report h3 { font-size: 15px; margin: 16px 0 6px; }
+  .report table { border-collapse: collapse; margin: 6px 0 12px; font-size: 14px; }
+  .report th, .report td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+  .report th { background: #f1f3f6; }
+  .report td:not(:first-child) { font-variant-numeric: tabular-nums; }
+  .report ul, .report ol { padding-left: 22px; }
+  .report .sub { list-style: circle; }
+  .report code, .report pre { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+  .results-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .results-head h2 { margin: 0; font-size: 18px; }
+  .sr { position: absolute; left: -9999px; }
+  @media print {
+    header nav, nav, #form-panel, .toolbar, .results-actions { display: none !important; }
+    main { display: block; padding: 0; }
+    .panel { border: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>constpreskit <small style="font-size:12px;font-weight:400;color:#888">v__VERSION__</small></h1>
+  <span>Constant-pressure systems, filtration and softening for buildings</span>
+</header>
+<nav id="tabs" role="tablist" aria-label="Calculation modules"></nav>
+<main>
+  <section id="form-panel" class="panel" aria-label="Inputs">
+    <div class="module-head"><h2 id="module-title"></h2><p id="module-sub"></p></div>
+    <div class="toolbar">
+      <select id="example-select" aria-label="Example"></select>
+      <button class="btn" id="load-example" type="button">Load example</button>
+      <button class="btn" id="reset" type="button" title="Clear the form">Reset</button>
+    </div>
+    <form id="form" novalidate autocomplete="off"></form>
+  </section>
+  <section class="panel" aria-label="Results" aria-live="polite">
+    <div class="results-head">
+      <h2>Results</h2>
+      <div class="results-actions toolbar" style="margin:0">
+        <button class="btn" id="copy" type="button">Copy report</button>
+        <button class="btn" id="download" type="button">Download inputs (.toml)</button>
+        <button class="btn" id="print" type="button">Print</button>
+      </div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></div>
+    <div id="error"></div>
+    <div class="cards" id="cards"></div>
+    <div id="diagram" class="diagram"></div>
+    <div id="warnings"></div>
+    <div class="report" id="report"><p class="empty">Fill in the form or load an example. Results update as you type.</p></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Form schemas. Keys are paths in the configuration sent to the server, the
+// same structure as the TOML example files.
+// Field types: int, num, pct (shown in %, stored as a fraction), text,
+// select, bool, points (lines of "x, y").
+// ---------------------------------------------------------------------------
+const MATERIALS = ["pvc", "hdpe", "galvanized", "steel", "stainless"];
+
+const MODULES = {
+  building: {
+    tab: "Building", title: "Constant-pressure system and water protection for a building",
+    sub: "Fixtures and pipes → peak flow, pipe sizes, set point, pumps on a VFD, pressure tank, cistern, filters and softener.",
+    sections: [
+      { title: "Project", fields: [
+        { k: "name", l: "Name", t: "text", d: "My building" },
+        { k: "occupancy", l: "Occupancy", t: "select", o: [["private", "private (homes, private baths)"], ["public", "public (offices, schools, common areas)"]], d: "private" },
+      ]},
+      { title: "Use and storage", fields: [
+        { k: "use.people", l: "People", t: "int", d: 5 },
+        { k: "use.litres_per_person_day", l: "Water per person", t: "num", u: "L/day", d: 200 },
+        { k: "use.storage_days", l: "Cistern storage", t: "num", u: "days", d: 1.5 },
+        { k: "network.max_velocity_m_s", l: "Highest pipe velocity", t: "num", u: "m/s", d: 2.0 },
+      ]},
+      { title: "Pipe network (each segment starts where its parent ends; no parent = from the pumps)", list: "segments", addLabel: "Add segment", min: 1, item: [
+        { k: "name", l: "Segment", t: "text", d: "bathroom" },
+        { k: "parent", l: "Starts at the end of", t: "text", d: "", opt: true, h: "Empty: at the pumps" },
+        { k: "length_m", l: "Length", t: "num", u: "m", d: 6 },
+        { k: "rise_m", l: "Climbs", t: "num", u: "m", d: 0, h: "Negative if it goes down" },
+        { k: "material", l: "Material", t: "select", o: [["pvc", "PVC"], ["cpvc", "CPVC"], ["pex", "PEX"], ["copper", "copper"], ["galvanized", "galvanized steel"]], d: "pvc" },
+        { k: "size", l: "Nominal size", t: "text", d: "", opt: true, h: 'Empty: constpreskit sizes it. E.g. 3/4"' },
+        { k: "fixtures", l: "Fixtures at its end", t: "text", d: "water_closet, lavatory, shower", opt: true, h: "E.g. 2 lavatory, shower, water_closet (or water_closet_valve, urinal_valve, kitchen_sink, dishwasher, clothes_washer, laundry_sink, bathtub, hose_bibb, service_sink)" },
+      ]},
+      { title: "Booster", fields: [
+        { k: "booster.suction_head_m", l: "Cistern level above the pump inlet", t: "num", u: "m", d: 0.5, h: "Negative if the pump lifts the water" },
+        { k: "booster.duty_pumps", l: "Duty pumps", t: "int", d: 1 },
+        { k: "booster.standby", l: "Standby pump", t: "bool", d: false },
+        { k: "booster.max_speed_at_peak", l: "Highest speed at peak", t: "pct", d: 0.95 },
+      ]},
+      { title: "Water analysis (for filtration and softening)", toggle: true, on: true, fields: [
+        { k: "water.pH", l: "pH", t: "num", d: 7.6 },
+        { k: "water.temperature_c", l: "Temperature", t: "num", u: "°C", d: 22 },
+        { k: "water.ions.Ca", l: "Calcium", t: "num", u: "mg/L Ca", d: 112 },
+        { k: "water.ions.Mg", l: "Magnesium", t: "num", u: "mg/L Mg", d: 31 },
+        { k: "water.ions.Na", l: "Sodium", t: "num", u: "mg/L", d: 42 },
+        { k: "water.ions.K", l: "Potassium", t: "num", u: "mg/L", d: 3 },
+        { k: "water.ions.HCO3", l: "Bicarbonate", t: "num", u: "mg/L HCO₃", d: 380 },
+        { k: "water.ions.SO4", l: "Sulfate", t: "num", u: "mg/L", d: 98 },
+        { k: "water.ions.Cl", l: "Chloride", t: "num", u: "mg/L", d: 64 },
+        { k: "water.ions.NO3", l: "Nitrate", t: "num", u: "mg/L NO₃", d: 8 },
+        { k: "water.ions.Fe", l: "Iron", t: "num", u: "mg/L", d: 0.45 },
+        { k: "water.ions.Mn", l: "Manganese", t: "num", u: "mg/L", d: 0 },
+        { k: "water.SiO2", l: "Silica", t: "num", u: "mg/L SiO₂", d: 28 },
+        { k: "water.TDS", l: "Measured TDS", t: "num", u: "mg/L", opt: true },
+        { k: "treatment.turbidity_ntu", l: "Turbidity", t: "num", u: "NTU", opt: true },
+      ]},
+      { title: "Treatment", fields: [
+        { k: "treatment.location", l: "Equipment goes", t: "select", o: [["booster", "after the pumps (sized for the peak)"], ["fill", "on the cistern fill line (steady, smaller)"]], d: "booster" },
+        { k: "treatment.fill_hours", l: "Cistern fill time", t: "num", u: "h/day", d: 12, show: ["treatment.location", "fill"] },
+        { k: "treatment.heater_temp_c", l: "Water heater temperature", t: "num", u: "°C", d: 60 },
+        { k: "treatment.hot_fraction", l: "Share of water heated", t: "pct", d: 0.3 },
+        { k: "treatment.target_hardness", l: "Hardness after blending", t: "num", u: "mg/L CaCO₃", d: 50 },
+      ]},
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined) n.append(kid);
+  return n;
+};
+const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+const setPath = (obj, path, value) => {
+  const keys = path.split("."); let o = obj;
+  keys.slice(0, -1).forEach(k => { if (typeof o[k] !== "object" || o[k] === null) o[k] = {}; o = o[k]; });
+  o[keys[keys.length - 1]] = value;
+};
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem("constpreskit:" + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("constpreskit:" + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+};
+let uid = 0;
+
+// ---------------------------------------------------------------------------
+// Form rendering
+// ---------------------------------------------------------------------------
+let current = "building";
+
+function fieldNode(f, value, fromCfg = false) {
+  const id = "f" + (++uid);
+  const wrap = el("div", { class: "field" + (f.t === "points" ? " wide" : ""), "data-key": f.k, "data-type": f.t });
+  if (f.show) wrap.dataset.show = JSON.stringify(f.show);
+  if (f.opt) wrap.dataset.opt = "1";
+  const label = el("label", { for: id }, f.l);
+  let control;
+  if (f.t === "select") {
+    control = el("select", { id });
+    for (const o of f.o) {
+      const [v, text] = Array.isArray(o) ? o : [o, o];
+      control.append(el("option", { value: v }, text));
+    }
+    control.value = value ?? f.d;
+    control = el("div", { class: "input" }, control);
+  } else if (f.t === "bool") {
+    const box = el("input", { id, type: "checkbox" });
+    box.checked = value ?? f.d ?? false;
+    wrap.append(el("div", { class: "check", style: "grid-column: 1 / -1" }, box, el("label", { for: id }, f.l)));
+    if (f.h) wrap.append(el("div", { class: "help" }, f.h));
+    return wrap;
+  } else if (f.t === "points") {
+    const pts = value ?? f.d ?? [];
+    control = el("textarea", { id, spellcheck: "false", "aria-describedby": id + "h" });
+    control.value = pts.map(p => p.join(", ")).join("\n");
+  } else {
+    const isNum = ["int", "num", "pct"].includes(f.t);
+    // From a loaded configuration an absent optional value means "not given".
+    let v = value ?? (fromCfg && f.opt ? "" : (f.d ?? ""));
+    if (v && typeof v === "object" && !Array.isArray(v)) v = Object.entries(v).map(([n, c]) => `${c} ${n}`).join(", ");
+    if (f.t === "pct" && v !== "" && v !== undefined && v !== null) v = +(v * 100).toFixed(4);
+    const input = el("input", {
+      // Text with a numeric keypad: accepts "1,5" as well as "1.5".
+      id, type: "text", inputmode: isNum ? (f.t === "int" ? "numeric" : "decimal") : null,
+      "data-min": f.min ?? (isNum && f.t !== "num" ? 0 : null),
+      placeholder: f.opt ? "optional" : null, "aria-describedby": f.h ? id + "h" : null,
+    });
+    input.value = v ?? "";
+    const unit = f.t === "pct" ? "%" : f.u;
+    control = el("div", { class: "input" }, input, unit ? el("span", { class: "unit" }, unit) : null);
+  }
+  wrap.append(label, control);
+  if (f.h) wrap.append(el("div", { class: "help", id: id + "h" }, f.h));
+  return wrap;
+}
+
+function listItemNode(sec, values, index) {
+  const item = el("div", { class: "list-item" });
+  const head = el("div", { class: "list-item-head" },
+    el("span", {}, `${sec.title.replace(/s?\s*\(.*$/, "").replace(/s$/, "")} ${index + 1}`),
+    el("button", { type: "button", class: "link", onclick: () => { item.remove(); renumber(sec); onChange(); }, "aria-label": "Remove" }, "Remove"));
+  item.append(head);
+  for (const f of sec.item) item.append(fieldNode(f, values ? values[f.k] : undefined, !!values));
+  return item;
+}
+
+function renumber(sec) {
+  const list = $(`.list[data-list="${sec.list}"]`);
+  const items = [...list.querySelectorAll(":scope > .list-item")];
+  items.forEach((it, i) => { it.querySelector(".list-item-head span").textContent = it.querySelector(".list-item-head span").textContent.replace(/\d+$/, i + 1); });
+  const add = list.parentElement.querySelector(".add-item");
+  const removeButtons = list.querySelectorAll(".list-item-head .link");
+  removeButtons.forEach(b => { b.hidden = items.length <= (sec.min || 0); });
+  add.hidden = false;
+}
+
+function renderForm(cfg) {
+  const mod = MODULES[current];
+  const form = $("#form");
+  form.replaceChildren();
+  for (const sec of mod.sections) {
+    const fs = el("fieldset");
+    if (sec.toggle) {
+      const prefix = sec.fields[0].k.split(".")[0];
+      const on = cfg ? getPath(cfg, prefix) !== undefined : !!sec.on;
+      const id = "t" + (++uid);
+      const box = el("input", { type: "checkbox", id, "data-toggle": prefix });
+      box.checked = on;
+      box.addEventListener("change", () => { fs.classList.toggle("off", !box.checked); onChange(); });
+      fs.append(el("legend", {}, el("label", { for: id }, box, sec.title)));
+      if (!on) fs.classList.add("off");
+    } else {
+      fs.append(el("legend", {}, sec.title));
+    }
+    if (sec.list) {
+      const list = el("div", { class: "list", "data-list": sec.list });
+      const values = cfg ? (getPath(cfg, sec.list) || []) : [Object.fromEntries(sec.item.map(f => [f.k, f.d]))];
+      values.forEach((v, i) => list.append(listItemNode(sec, v, i)));
+      fs.append(list, el("button", { type: "button", class: "btn add-item", onclick: () => {
+        list.append(listItemNode(sec, null, list.children.length)); renumber(sec); onChange();
+        list.lastElementChild.querySelector("input, select, textarea").focus();
+      } }, "+ " + sec.addLabel));
+      form.append(fs);
+      renumber(sec);
+      continue;
+    }
+    for (const f of sec.fields) fs.append(fieldNode(f, cfg ? getPath(cfg, f.k) : undefined, !!cfg));
+    form.append(fs);
+  }
+  applyVisibility();
+}
+
+function applyVisibility() {
+  for (const node of document.querySelectorAll(".field[data-show]")) {
+    const [key, eq] = JSON.parse(node.dataset.show);
+    const ctl = document.querySelector(`.field[data-key="${key}"] select, .field[data-key="${key}"] input`);
+    node.hidden = !(ctl && ctl.value === eq);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reading the form → configuration, with inline validation
+// ---------------------------------------------------------------------------
+function readField(node) {
+  const type = node.dataset.type;
+  const err = node.querySelector(".err");
+  if (err) err.remove();
+  node.classList.remove("invalid");
+  const fail = (msg) => { node.classList.add("invalid"); node.append(el("div", { class: "err", role: "alert" }, msg)); throw new Error(msg); };
+  if (type === "bool") return node.querySelector("input").checked;
+  if (type === "select") return node.querySelector("select").value;
+  if (type === "points") {
+    const lines = node.querySelector("textarea").value.split("\n").map(s => s.trim()).filter(Boolean);
+    if (lines.length < 2) fail("Give at least two points");
+    return lines.map((line, i) => {
+      const nums = line.split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (nums.length !== 2 || nums.some(Number.isNaN)) fail(`Line ${i + 1}: write two numbers, e.g. "40, 54"`);
+      return nums;
+    });
+  }
+  const raw = node.querySelector("input").value.trim();
+  if (raw === "") {
+    if (node.dataset.opt) return undefined;
+    fail("Required");
+  }
+  if (type === "text") return raw;
+  const v = Number(raw.replace(",", "."));
+  if (Number.isNaN(v)) fail("Enter a number");
+  const min = node.querySelector("input").getAttribute("data-min");
+  if (min !== null && v < Number(min)) fail(`Must be at least ${min}`);
+  if (type === "int" && !Number.isInteger(v)) fail("Enter a whole number");
+  return type === "pct" ? v / 100 : v;
+}
+
+function readForm() {
+  const cfg = {};
+  let ok = true;
+  const mod = MODULES[current];
+  const fieldsets = [...$("#form").children];
+  mod.sections.forEach((sec, i) => {
+    const fs = fieldsets[i];
+    if (sec.toggle && fs.classList.contains("off")) return;
+    if (sec.list) {
+      const items = [];
+      for (const item of fs.querySelectorAll(".list-item")) {
+        const obj = {};
+        for (const node of item.querySelectorAll(".field")) {
+          try { const v = readField(node); if (v !== undefined) obj[node.dataset.key] = v; } catch { ok = false; }
+        }
+        items.push(obj);
+      }
+      setPath(cfg, sec.list, items);
+      return;
+    }
+    for (const node of fs.querySelectorAll(":scope > .field")) {
+      if (node.hidden) continue;
+      try { const v = readField(node); if (v !== undefined) setPath(cfg, node.dataset.key, v); } catch { ok = false; }
+    }
+  });
+  return ok ? cfg : null;
+}
+
+// ---------------------------------------------------------------------------
+// Calculation and results
+// ---------------------------------------------------------------------------
+let timer = null, seq = 0, lastReport = "";
+
+function setStatus(kind, text) {
+  const s = $("#status");
+  s.className = "status " + kind;
+  $("#status-text").textContent = text;
+}
+
+function onChange() {
+  applyVisibility();
+  clearTimeout(timer);
+  timer = setTimeout(calculate, 350);
+}
+
+async function calculate(optimize = false) {
+  const cfg = readForm();
+  if (!cfg) { setStatus("error", "Fix the highlighted fields"); return; }
+  store.set("cfg:" + current, cfg);
+  const mine = ++seq;
+  const searching = optimize;
+  if (optimize) cfg.optimize = true;
+  setStatus("busy", searching ? "Optimizing: trying many pipe positions, 2–4 minutes…" : "Calculating…");
+  try {
+    const res = await fetch("/api/" + current, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
+    const data = await res.json();
+    if (mine !== seq) return;  // a newer calculation is on its way
+    if (!res.ok) {
+      $("#error").replaceChildren(el("div", { class: "alert bad", role: "alert" }, el("h3", {}, "These inputs cannot be calculated"), el("div", {}, data.error)));
+      setStatus("error", "Check the inputs");
+      return;
+    }
+    $("#error").replaceChildren();
+    if (data.found) {
+      // write what the optimizer chose into the form, so the next changes start from it
+      for (const [k, v] of Object.entries(data.found)) {
+        const inp = document.querySelector(`.field[data-key="${k}"] input`);
+        if (inp) inp.value = v;
+      }
+      const saved = readForm();
+      if (saved) store.set("cfg:" + current, saved);
+    }
+    showResult(data);
+    setStatus("", "Updated " + new Date().toLocaleTimeString());
+  } catch (e) {
+    if (mine !== seq) return;
+    $("#error").replaceChildren(el("div", { class: "alert bad", role: "alert" }, el("h3", {}, "No connection to constpreskit"), el("div", {}, "Is `constpreskit gui` still running in the terminal?")));
+    setStatus("error", "Server not reachable");
+  }
+}
+
+function showResult(data) {
+  $("#cards").replaceChildren(...data.summary.map(c =>
+    el("div", { class: "card " + (c.status || "") }, el("div", { class: "label" }, c.label), el("div", { class: "value" }, c.value))));
+  $("#warnings").replaceChildren(...(data.warnings.length
+    ? [el("div", { class: "alert warn" }, el("h3", {}, `⚠ ${data.warnings.length} warning${data.warnings.length > 1 ? "s" : ""}`),
+        el("ul", {}, ...data.warnings.map(w => el("li", {}, w))))]
+    : []));
+  $("#diagram").innerHTML = data.diagram || "";
+  lastReport = data.report;
+  // Warnings already sit in the box above the report: do not repeat them.
+  const body = data.report.split(/\n## Warnings\n/)[0];
+  $("#report").innerHTML = markdown(body);
+}
+
+// Minimal Markdown for the reports: headings, tables, lists, bold, code.
+function markdown(md) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+  const out = []; const lines = md.split("\n"); let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      const buf = []; i++;
+      while (i < lines.length && !lines[i].startsWith("```")) buf.push(esc(lines[i++]));
+      out.push("<pre>" + buf.join("\n") + "</pre>"); i++; continue;
+    }
+    if (/^#{1,3} /.test(line)) { const n = line.match(/^#+/)[0].length; out.push(`<h${n + 1}>${inline(line.slice(n + 1))}</h${n + 1}>`); i++; continue; }
+    if (line.startsWith("|")) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      const cells = r => r.replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const body = rows.filter(r => !/^\|[\s:|-]+\|$/.test(r));
+      out.push("<table><thead><tr>" + cells(body[0]).map(c => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        body.slice(1).map(r => "<tr>" + cells(r).map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^(\s*)(- |\d+\. )/.test(line)) {
+      const ordered = /^\d+\. /.test(line);
+      const items = [];
+      while (i < lines.length && /^(\s*)(- |\d+\. )/.test(lines[i])) {
+        const sub = /^\s+/.test(lines[i]);
+        items.push(`<li${sub ? ' class="sub" style="margin-left:18px"' : ""}>${inline(lines[i].replace(/^\s*(- |\d+\. )/, ""))}</li>`);
+        i++;
+      }
+      out.push((ordered ? "<ol>" : "<ul>") + items.join("") + (ordered ? "</ol>" : "</ul>"));
+      continue;
+    }
+    if (line.trim() === "") { i++; continue; }
+    const para = [];
+    while (i < lines.length && lines[i].trim() !== "" && !/^(#|\||- |\d+\. |```)/.test(lines[i])) para.push(lines[i++]);
+    out.push("<p>" + inline(para.join(" ")) + "</p>");
+  }
+  return out.join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// TOML export (the same format as the example files)
+// ---------------------------------------------------------------------------
+function toToml(obj) {
+  const val = v => typeof v === "string" ? JSON.stringify(v) : Array.isArray(v) ? "[" + v.map(val).join(", ") + "]" : typeof v === "boolean" ? String(v) : String(v);
+  const isTable = v => v && typeof v === "object" && !Array.isArray(v);
+  const isTableArray = v => Array.isArray(v) && v.length && v.every(isTable);
+  const lines = [];
+  const emit = (o, path) => {
+    for (const [k, v] of Object.entries(o)) if (!isTable(v) && !isTableArray(v)) lines.push(`${k} = ${val(v)}`);
+    for (const [k, v] of Object.entries(o)) if (isTable(v)) { lines.push("", `[${path ? path + "." : ""}${k}]`); emit(v, (path ? path + "." : "") + k); }
+    for (const [k, v] of Object.entries(o)) if (isTableArray(v)) for (const item of v) { lines.push("", `[[${path ? path + "." : ""}${k}]]`); emit(item, (path ? path + "." : "") + k); }
+  };
+  emit(obj, "");
+  return lines.join("\n").trim() + "\n";
+}
+
+// ---------------------------------------------------------------------------
+// Tabs, examples, toolbar
+// ---------------------------------------------------------------------------
+let examples = {};
+
+function selectModule(name, focus = false) {
+  current = name;
+  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.module === name));
+  const mod = MODULES[name];
+  $("#module-title").textContent = mod.title;
+  $("#module-sub").textContent = mod.sub;
+  const sel = $("#example-select");
+  sel.replaceChildren(...(examples[name] || []).map(e => el("option", { value: e }, e.replace(/_/g, " "))));
+  $("#load-example").disabled = !(examples[name] || []).length;
+  sel.hidden = !(examples[name] || []).length;
+  $("#cards").replaceChildren(); $("#warnings").replaceChildren(); $("#error").replaceChildren(); $("#diagram").innerHTML = "";
+  $("#report").innerHTML = '<p class="empty">Calculating…</p>';
+  renderForm(store.get("cfg:" + name));
+  store.set("module", name);
+  history.replaceState(null, "", "#" + name);
+  if (focus) $("#form input, #form select")?.focus();
+  calculate();
+}
+
+async function loadExample() {
+  const name = $("#example-select").value;
+  const res = await fetch(`/api/example/${current}/${name}`);
+  if (!res.ok) return;
+  renderForm(await res.json());
+  calculate();
+}
+
+function init() {
+  const tabs = $("#tabs");
+  for (const [name, mod] of Object.entries(MODULES)) {
+    tabs.append(el("button", { type: "button", role: "tab", "data-module": name, onclick: () => selectModule(name, true) }, mod.tab));
+  }
+  $("#form").addEventListener("input", onChange);
+  $("#form").addEventListener("change", onChange);
+  $("#load-example").addEventListener("click", loadExample);
+  $("#reset").addEventListener("click", () => { store.set("cfg:" + current, null); renderForm(null); calculate(); });
+  $("#copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(lastReport); setStatus("", "Report copied"); } catch { setStatus("error", "Copy not allowed by the browser"); }
+  });
+  $("#download").addEventListener("click", () => {
+    const cfg = readForm();
+    if (!cfg) { setStatus("error", "Fix the highlighted fields first"); return; }
+    const a = el("a", { href: URL.createObjectURL(new Blob([toToml(cfg)], { type: "text/plain" })), download: `${current}.toml` });
+    document.body.append(a); a.click(); a.remove();
+  });
+  $("#print").addEventListener("click", () => window.print());
+  fetch("/api/examples").then(r => r.json()).then(e => { examples = e; }).catch(() => {}).finally(() => {
+    const start = location.hash.slice(1) in MODULES ? location.hash.slice(1) : (store.get("module") in MODULES ? store.get("module") : "building");
+    selectModule(start);
+  });
+}
+init();
+</script>
+</body>
+</html>
