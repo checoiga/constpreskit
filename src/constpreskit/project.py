@@ -195,13 +195,10 @@ def render(res: Result) -> str:
         tank_txt = (f"{t.count} × {t.tank.code} ({t.tank.litres:.0f} L each)" if t.tank else "no catalog tank fits")
         lines += [
             f"- pressure tank: **{tank_txt}**, precharge {t.precharge_bar:.1f} bar ({t.precharge_bar * 14.5:.0f} psi)",
-            f"  - stop {t.stop_bar:.2f} bar, restart {t.restart_bar:.2f} bar: each litre of tank gives "
-            f"{t.fraction:.3f} L of water (≤ the tank's acceptance factor)",
-            f"  - drawdown needed {t.need_l:.1f} L: {t.by_cycles_l:.1f} L so the pump restarts at most "
-            f"{p.booster_input.max_starts_per_hour:g} times an hour when water trickles out at its sleep flow "
-            f"({p.booster_input.sleep_flow_fraction:.0%} of {b.per_pump_lpm:.0f} L/min), {t.by_rule_l:.1f} L by the "
-            f"20 %-of-flow rule → {t.volume_l:.0f} L of tank; worst case with this tank about "
-            f"{t.starts_per_hour:.0f} starts an hour",
+            f"  - volume ≥ {t.factor:.0%} of the pump's maximum flow at the set pressure: {t.factor:g} × "
+            f"{t.pump_max_lpm:.0f} L/min = {t.volume_l:.0f} L",
+            f"  - stop {t.stop_bar:.2f} bar, restart {t.restart_bar:.2f} bar: it gives {t.drawdown_l:.1f} L of water "
+            f"between them ({t.fraction:.3f} L per litre of tank, within its acceptance factor)",
         ]
     lines += [
         "",
