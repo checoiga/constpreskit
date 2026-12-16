@@ -51,15 +51,22 @@ def test_tank_boyle_by_hand():
     # precharge 2.6, restart 2.8, stop 3.5 bar gauge
     f = tanks.drawdown_fraction(2.6, 2.8, 3.5)
     assert f == pytest.approx(3.613 * (1 / 3.813 - 1 / 4.513), rel=1e-6)
-    s = tanks.size(3.5, 0.7, 100, 15, 20)
-    assert s.by_cycles_l == pytest.approx(15 * 15 / 20)
-    assert s.tank.litres * s.count >= s.volume_l
+
+
+def test_tank_is_30_percent_of_the_pump_max_flow():
+    s = tanks.size(3.5, 0.7, 120)
+    assert s.volume_l == pytest.approx(36)  # 0.30 × 120 L/min
+    assert s.tank.litres * s.count >= 36
+    assert s.precharge_bar == pytest.approx(2.6)
     assert s.fraction <= s.tank.acceptance
-    assert s.starts_per_hour <= 20 + 1e-9
+    d = booster.design(80, 3.0, booster.BoosterInput(supply="3x230"))
+    q_max = booster.max_flow_at_head(d.chosen.curve, d.head_m * booster.BAR_PER_M)
+    assert q_max > d.per_pump_lpm  # full speed gives more than the peak share
+    assert d.tank.volume_l == pytest.approx(0.30 * q_max)
 
 
 def test_booster_npsh_rejects_a_deep_lift():
-    inp = booster.BoosterInput(suction_head_m=-7.5, altitude_m=2200, family="tx", supply="3x230")
+    inp = booster.BoosterInput(suction_head_m=-7.5, altitude_m=2200, family="tx", supply="3x230", sector="industrial")
     d = booster.design(400, 3.0, inp)
     assert d.chosen is None or (d.chosen.npsh_margin_m is not None and d.chosen.npsh_margin_m >= 0)
     # Self-priming pumps cannot lift 3 m
@@ -73,3 +80,21 @@ def test_booster_auto_pump_count_and_supply():
     assert d.chosen.drive.max_pumps >= d.duty_pumps
     with pytest.raises(ValueError):
         booster.BoosterInput(supply="2x110")
+
+
+def test_pump_families_by_sector():
+    for sector, allowed, banned in (("residential", ("LOTUS", "PRISMA", "KOR"), "Altamira T"),
+                                    ("commercial", ("LOTUS", "PRISMA", "KOR"), "Altamira T"),
+                                    ("industrial", ("Altamira T", "KOR"), ("Altamira LOTUS", "Altamira PRISMA"))):
+        inp = booster.BoosterInput(sector=sector, supply="3x230")
+        opts = booster._evaluate(inp, 100, 35, 1)
+        assert opts
+        assert all(any(a in o.name for a in allowed) for o in opts)
+        assert not any(o.name.startswith(banned) for o in opts)
+    with pytest.raises(ValueError):
+        booster.BoosterInput(sector="residential", family="tx")
+    with pytest.raises(ValueError):
+        booster.BoosterInput(sector="industrial", family="lotus")
+    # Submersibles everywhere, with their TRUST motor and a drive
+    d = booster.design(150, 3.5, booster.BoosterInput(sector="industrial", family="kor", supply="3x230"))
+    assert d.chosen.submersible and "MSAT" in d.chosen.name and d.chosen.drive is not None
