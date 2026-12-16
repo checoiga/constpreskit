@@ -2,7 +2,7 @@
 
 Design the constant-pressure water system of a building, together with the filtration and softening that make the installation last.
 
-You list the pipe network as a tree of segments and the fixtures each one feeds (water closets, lavatories, showers, flush valves…), and give a water analysis. constpreskit computes the peak flow of every branch, sizes each pipe, finds the critical fixture and the set point, picks pumps on variable frequency drives from a real catalog, sizes the pressure tank and the cistern, and proposes the sediment filters, iron filter, softener or neutralizer the water needs to protect valves, water heaters and appliances.
+You list the pipe network as a tree of segments and the fixtures each one feeds (water closets, lavatories, showers, flush valves…), and give a water analysis. constpreskit computes the peak flow of every branch, sizes each pipe, finds the critical fixture and the set point, picks pumps, their motor version and the drive for your electrical supply from real catalogs (one or several pumps working together and alternating), sizes the precharged tank that keeps starts and stops in check and the cistern, and proposes the sediment filters, iron filter, softener or neutralizer the water needs to protect valves, water heaters and appliances.
 
 Python 3.11+, standard library only. A local web interface runs in the browser; nothing leaves the computer. All examples use made-up data.
 
@@ -59,11 +59,31 @@ For each segment: downstream load → peak flow → the smallest nominal size th
 
 The pressure needed at the pumps to serve a fixture group is its minimum flow pressure (IPC Table 604.3: 20 psi for showers and tank water closets, 25 psi for flush valves, 8 psi for taps) plus the climb and the friction along its path. The largest sets the booster's set point, plus the pressure lost in any treatment downstream of the pumps. The report gives, for every segment, the pressure needed and the pressure it gets at the peak, and warns when the static pressure on the lowest fixtures goes above 5.5 bar (80 psi): pressure-reducing valves.
 
-### Booster
+### Booster: pumps, drives and pressure tank
 
-Pump head = set point − suction head. With n duty pumps (and an optional standby, alternating) each one carries 1/n of the peak. Every Altamira TX vertical multistage model (public datasheet, 167 models) whose range covers that flow is checked with the affinity laws: the speed it needs at the peak (≤ 95 % by default, to keep a margin), the speed for one tap, and the motor load. The smallest motor wins. You can give your own pump curves instead.
+Pump head = set point − suction head. With n duty pumps (and an optional standby; the drives alternate them) each one carries 1/n of the peak; `duty_pumps = "auto"` tries 1 to 4 and keeps the least installed power. Every catalog pump and every motor version the supply can feed is checked:
 
-Pressure tank: at least 20 % of one pump's rated flow (litres per L/min), precharged to about 70 % of the set point, as drive manuals recommend; the drive sleeps at very low demand and the tank holds the pressure. Cistern: people × litres per person × days.
+- **speed at the peak** by the affinity laws, n²·H₁(Q/n) = H, at most 95 % by default and inside the curve drawn on the datasheet; also the speed for one tap;
+- **suction**: TX pumps against their NPSH-required curve with 0.5 m margin (atmospheric pressure from the altitude, vapour pressure from the water temperature); LOTUS and PRISMA prime themselves up to 2 m of lift only;
+- **motor load** from the published efficiency curve (TX) or 45 % (LOTUS, PRISMA: no curve published);
+- a **drive** whose output matches the motor (phases, volts), whose input matches the supply (a single-phase supply can run a 3 × 230 V motor through a 1-in/3-out drive) and whose current rating covers the motor's full-load current, for this many coordinated pumps.
+
+The smallest motors win, then the least shaft power at the peak.
+
+**Pressure tank.** With a drive the pump sleeps when nobody draws water; a leak or one tap then empties the tank down to the restart pressure and the pump runs again to refill it at about its sleep flow Qr. The starts per hour peak when the demand is Qr/2, at 60·Qr/(4·ΔV), so the tank must give a drawdown ΔV ≥ 15·Qr/N for at most N starts an hour (and at least the 20 %-of-flow rule of drive manuals). Boyle's law with absolute pressures gives how much water each litre of tank holds between the set point and the restart pressure, with the precharge 0.2 bar below the restart pressure; that fraction must stay under the tank's maximum acceptance factor. The report names the ALTAPRO tank (or how many) and the worst-case starts per hour.
+
+Cistern: people × litres per person × days.
+
+### Catalogs
+
+All from Altamira's public datasheets (the PDFs are not in this repository):
+
+| Catalog | What |
+|---|---|
+| TX vertical multistage | 167 models, T0.6X to T41X; head curve of every model, efficiency and NPSH-required curves of each series **digitized from the datasheet charts** (vector drawings, axes calibrated from the printed ticks; checked against the tables, median difference about 2 m); motor currents at 3 × 220 V and 3 × 440 V |
+| LOTUS (stainless) and PRISMA horizontal multistage | 21 models with their motor versions (1 × 115/127 V, 1 × 220/230 V, 3 × 220/440 V) and currents; head curves digitized from the charts, within about 2 m of the tables |
+| Drives for constant pressure | B-DRIVE A and W (1 or 2 pumps, master-follower), B-DRIVE 440 V (1 or 2), WATER DRIVE (up to 8 pumps, regulates up to 81 m), F-DRIVE (single- and three-phase, 230 / 460 V, up to 8 in COMBO). Solar drives are not used here |
+| ALTAPRO precharged tanks | LV 2.8–38 L (150 psi) and XLB / XLT 20–119 gal (125 psi): volume, maximum acceptance factor, pressure rating |
 
 ### Protection of the installation
 
@@ -89,12 +109,13 @@ This is protection of the installation, not drinking-water treatment.
 - Read the fixtures and pipe runs from the drawings: count fixture blocks per room in a DXF of the architectural plan, and take segment lengths and heights from the hydraulic plan's polylines.
 - Hot-water branch and recirculation loop, with the heater's own pressure loss.
 - Pump selection by life-cycle energy, not only motor size, with a daily demand profile.
+- Efficiency curves for LOTUS and PRISMA when they are published.
 - Local fixture-unit tables (Mexican "unidades mueble") as an option.
 - Water hammer check on quick-closing valves.
 
 ## Data and privacy
 
-All examples are made up. Pump data come from the manufacturer's public datasheet; check the current datasheet before buying.
+All examples are made up. Catalog data come from the manufacturer's public datasheets; check the current datasheet before buying.
 
 ## License
 
