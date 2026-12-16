@@ -26,8 +26,9 @@ feed, or from curves you give. For each the checks are:
 The cheapest workable option in installed power wins (smallest motors × pumps,
 then the least shaft power at the peak).
 
-Pressure tank (tanks.py): sized so the pump does not restart more than the
-allowed number of times per hour when a leak or one tap draws water.
+Pressure tank (tanks.py): the pump starts and stops every time water is drawn;
+the tank cushions it. Its volume in litres is 30 % of one pump's maximum flow in
+L/min at the set pressure (full speed against the set-point head).
 """
 
 from __future__ import annotations
@@ -56,9 +57,8 @@ class BoosterInput:
     altitude_m: float = 0.0
     suction_loss_m: float = 0.3
     water_temp_c: float = 25.0
-    restart_differential_bar: float = 0.7
-    max_starts_per_hour: float = 20.0
-    sleep_flow_fraction: float = 0.15  # flow below which the drive sleeps, ÷ pump design flow
+    restart_differential_bar: float = 0.5
+    tank_factor: float = 0.30  # tank litres = factor × one pump's maximum L/min at the set pressure
     curves: list[tuple[str, list[tuple[float, float]], float]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -139,6 +139,20 @@ def speed_for_duty(curve: pumps.PumpCurve, flow_lpm: float, head_bar: float) -> 
         else:
             lo = mid
     return hi
+
+
+def max_flow_at_head(curve: pumps.PumpCurve, head_bar: float) -> float:
+    """Flow at full speed where the curve meets the head (end of the curve if it never drops that low)."""
+    if curve.pressure(curve.max_flow) >= head_bar:
+        return curve.max_flow
+    lo, hi = 0.0, curve.max_flow
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if curve.pressure(mid) >= head_bar:
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 def _npsh_available(inp: BoosterInput) -> float:
@@ -245,8 +259,8 @@ def design(peak_lpm: float, set_point_bar: float, inp: BoosterInput) -> BoosterD
                 f"One tap needs only {chosen.speed_one_fixture:.0%} speed: the drive sleeps at low demand and "
                 "the pressure tank covers it."
             )
-        tank = tanks.size(set_point_bar, inp.restart_differential_bar, q, inp.sleep_flow_fraction * q,
-                          inp.max_starts_per_hour)
+        tank = tanks.size(set_point_bar, inp.restart_differential_bar,
+                          max_flow_at_head(chosen.curve, head_m * BAR_PER_M), inp.tank_factor)
         if tank.tank is None:
             warnings.append("No ALTAPRO tank combination up to 4 tanks covers the volume: use a larger tank.")
     return BoosterDesign(peak_lpm, n, q, set_point_bar, head_m, hyd, chosen, others, tank, warnings, rejected)
