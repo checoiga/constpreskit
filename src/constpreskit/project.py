@@ -95,6 +95,8 @@ def from_dict(cfg: dict) -> Project:
                             float(net_cfg.get("max_velocity_m_s", 2.0)))
     use = Use(**cfg.get("use", {}))
     b = dict(cfg.get("booster", {}))
+    if "duty_pumps" in b and str(b["duty_pumps"]).lower() != "auto":
+        b["duty_pumps"] = int(b["duty_pumps"])
     curves = [(p.get("name", "pump"), [tuple(x) for x in p["points_lpm_m"]], float(p.get("efficiency", 0.55)))
               for p in b.pop("pumps", [])]
     bi = booster.BoosterInput(curves=curves, **b)
@@ -166,22 +168,42 @@ def render(res: Result) -> str:
         f"{res.static_bar_at(net.highest_m):.2f} bar at the highest",
         "",
         "## Booster",
-        f"- {booster.pump_count_label(p.booster_input)}: each pump {b.per_pump_lpm:.0f} L/min at {b.head_m:.1f} m "
-        f"(suction head {p.booster_input.suction_head_m:+g} m); hydraulic power {b.hydraulic_kw:.2f} kW per pump",
+        f"- {booster.pump_count_label(p.booster_input, b.duty_pumps)}: each pump {b.per_pump_lpm:.0f} L/min at "
+        f"{b.head_m:.1f} m (suction head {p.booster_input.suction_head_m:+g} m), supply {p.booster_input.supply}; "
+        f"hydraulic power {b.hydraulic_kw:.2f} kW per pump",
     ]
     if b.chosen:
         o = b.chosen
         lines.append(
-            f"- **{o.name}**" + (f", {o.hp:g} HP" if o.hp else "")
+            f"- **{o.name}**" + (f", {o.hp:g} HP" if o.hp else "") + (f", motor {o.motor}" if o.motor else "")
             + f": {o.speed_at_peak:.0%} speed at peak ({o.speed_at_peak * 60:.0f} Hz), "
             + (f"{o.speed_one_fixture:.0%} for one tap, " if o.speed_one_fixture else "")
-            + f"shaft {o.shaft_kw:.2f} kW"
+            + f"shaft {o.shaft_kw:.2f} kW at {o.efficiency:.0%} pump efficiency"
+            + (f"; NPSH margin {o.npsh_margin_m:+.1f} m" if o.npsh_margin_m is not None else "")
         )
+        if o.drive:
+            d = o.drive
+            lines.append(f"- drive: **{d.code}** ({d.family}, {d.in_phases}×{d.in_volts} V in, {d.out_phases}×"
+                         f"{d.out_volts} V out, up to {d.max_amps:g} A; coordinates up to {d.max_pumps} pumps)"
+                         + (" — one per pump" if b.duty_pumps + (1 if p.booster_input.standby else 0) > 1 else ""))
         if b.others:
             lines.append("- also fit: " + "; ".join(
-                f"{x.name}" + (f" ({x.hp:g} HP, {x.speed_at_peak:.0%} at peak)" if x.hp else "") for x in b.others))
+                f"{x.name}" + (f" ({x.hp:g} HP, {x.motor}, {x.speed_at_peak:.0%} at peak"
+                               + (f", {x.drive.code}" if x.drive else "") + ")" if x.hp else "") for x in b.others))
+    t = b.tank
+    if t is not None:
+        tank_txt = (f"{t.count} × {t.tank.code} ({t.tank.litres:.0f} L each)" if t.tank else "no catalog tank fits")
+        lines += [
+            f"- pressure tank: **{tank_txt}**, precharge {t.precharge_bar:.1f} bar ({t.precharge_bar * 14.5:.0f} psi)",
+            f"  - stop {t.stop_bar:.2f} bar, restart {t.restart_bar:.2f} bar: each litre of tank gives "
+            f"{t.fraction:.3f} L of water (≤ the tank's acceptance factor)",
+            f"  - drawdown needed {t.need_l:.1f} L: {t.by_cycles_l:.1f} L so the pump restarts at most "
+            f"{p.booster_input.max_starts_per_hour:g} times an hour when water trickles out at its sleep flow "
+            f"({p.booster_input.sleep_flow_fraction:.0%} of {b.per_pump_lpm:.0f} L/min), {t.by_rule_l:.1f} L by the "
+            f"20 %-of-flow rule → {t.volume_l:.0f} L of tank; worst case with this tank about "
+            f"{t.starts_per_hour:.0f} starts an hour",
+        ]
     lines += [
-        f"- pressure tank ≥ {b.tank_l:.0f} L, precharge ≈ {b.tank_precharge_bar:.1f} bar (follow the drive manual)",
         "",
         "## Storage",
         f"- cistern ≥ {res.cistern_l:,.0f} L ({p.use.people} people × {p.use.litres_per_person_day:g} L/day × "
