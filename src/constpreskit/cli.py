@@ -4,6 +4,7 @@
     constpreskit report examples/office_flush_valves.toml
     constpreskit demand "3 water_closet, 4 lavatory, 3 shower, kitchen_sink, clothes_washer"
     constpreskit demand "16 water_closet_valve, 8 urinal_valve, 16 lavatory" --occupancy public
+    constpreskit hotel examples/hotel/hotel_300_rooms.toml
     constpreskit gui            # the same in the browser
 """
 
@@ -34,6 +35,17 @@ def _demand(args: argparse.Namespace) -> int:
     return 0
 
 
+def _hotel(args: argparse.Namespace) -> int:
+    from constpreskit.hotel import model
+
+    s = model.summarize(model.load(args.file))
+    print(model.render(s))
+    if args.hourly:
+        for name, hourly in s.hourly_lpm.items():
+            print(f"{name}: " + " ".join(f"{h:02d}h {q:.0f}" for h, q in enumerate(hourly)))
+    return 0
+
+
 def _gui(args: argparse.Namespace) -> int:
     from constpreskit.gui import server
 
@@ -52,6 +64,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("fixtures", help='e.g. "3 water_closet, 4 lavatory, 2 shower"')
     p.add_argument("--occupancy", choices=["private", "public"], default="private")
     p.set_defaults(func=_demand)
+    p = top.add_parser("hotel", help="hotel model: zones, fixture units, Hunter, expected daily and hourly demand")
+    p.add_argument("file")
+    p.add_argument("--hourly", action="store_true", help="also print the mean flow of every hour")
+    p.set_defaults(func=_hotel)
     p = top.add_parser("gui", help="open the calculator in the browser")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true")
