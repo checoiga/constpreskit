@@ -10,6 +10,8 @@ storage_days = 1.5
 [booster]
 suction_head_m = 0.5        # cistern water level above the pump inlet
 duty_pumps = 1
+supply = "1x230"              # single-phase house service
+altitude_m = 1500             # for the suction (NPSH) check
 
 # The network as a tree: each segment starts where its parent ends.
 # rise_m: how much the segment climbs; fixtures: what it feeds at its end.
