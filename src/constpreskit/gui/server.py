@@ -48,10 +48,15 @@ def calc_building(cfg: dict) -> dict:
         _card("Peak flow", f"{net.peak_lpm:.0f} L/min ({net.total.wsfu:.0f} wsfu)"),
         _card("Set point", f"{res.set_point_bar:.2f} bar ({res.set_point_bar * 14.5038:.0f} psi)"),
         _card("Critical fixtures", f"{c.segment.name}, {c.elevation_m:.1f} m up"),
-        _card("Pump", f"{b.chosen.name}" + (f", {b.chosen.hp:g} HP" if b.chosen.hp else "")
+        _card("Pump", (f"{b.duty_pumps} × " if b.duty_pumps > 1 else "") + f"{b.chosen.name}"
+              + (f", {b.chosen.hp:g} HP" if b.chosen.hp else "")
               + f" — {b.chosen.speed_at_peak:.0%} speed at peak", "ok") if b.chosen
         else _card("Pump", "none fits", "bad"),
-        _card("Pressure tank", f"≥ {b.tank_l:.0f} L at {b.tank_precharge_bar:.1f} bar"),
+        _card("Drive", (b.chosen.drive.code + (f" × {b.duty_pumps + (1 if res.project.booster_input.standby else 0)}"
+                                               if b.duty_pumps > 1 or res.project.booster_input.standby else ""))
+              if b.chosen and b.chosen.drive else "–"),
+        _card("Pressure tank", (f"{b.tank.count} × {b.tank.tank.code}, precharge {b.tank.precharge_bar:.1f} bar"
+                                if b.tank and b.tank.tank else "–")),
         _card("Cistern", f"≥ {res.cistern_l:,.0f} L"),
     ]
     p = res.protection
